@@ -42,35 +42,40 @@ def polygon(pen, points):
 
 
 def add_mark(pen, kind, x, y, w, h):
-    # TrueType glyf outlines use quadratic curves. Convert our cubic curves
+    # TrueType glyf outlines use quadratic curves. Convert cubic curves
     # for the tilde and cedilla before sending them to TTGlyphPen.
     if kind in ("tilde", "cedilla"):
         pen = Cu2QuPen(pen, max_err=1.0)
 
-    t = max(18, h * 0.075)
     if kind == "acute":
+        t = max(18, h * 0.075)
         polygon(pen, [(x, y), (x + t, y), (x + w, y + h), (x + w - t, y + h)])
     elif kind == "grave":
+        t = max(18, h * 0.075)
         polygon(pen, [(x, y + h), (x + t, y + h), (x + w, y), (x + w - t, y)])
     elif kind == "circumflex":
+        # Thicker strokes, closer to the visual weight of the cedilla.
+        t = max(28, h * 0.19)
         polygon(pen, [(x, y), (x + t, y), (x + w / 2, y + h * 0.62),
                       (x + w - t, y), (x + w, y), (x + w / 2, y + h)])
     elif kind == "tilde":
-        # Curved two-wave tilde, rather than a diagonal acute-like slash.
-        pen.moveTo((x, y + h * 0.30))
-        pen.curveTo((x + w * 0.16, y + h * 1.02),
-                    (x + w * 0.31, y + h * 0.98),
-                    (x + w * 0.48, y + h * 0.60))
-        pen.curveTo((x + w * 0.67, y + h * 0.18),
-                    (x + w * 0.83, y + h * 0.20),
-                    (x + w, y + h * 0.70))
-        pen.lineTo((x + w * 0.91, y + h * 0.88))
-        pen.curveTo((x + w * 0.78, y + h * 0.49),
-                    (x + w * 0.69, y + h * 0.46),
-                    (x + w * 0.55, y + h * 0.75))
-        pen.curveTo((x + w * 0.34, y + h * 1.18),
-                    (x + w * 0.13, y + h * 1.02),
-                    (x, y + h * 0.30))
+        # Symmetric curved tilde: its low central point is aligned to
+        # the horizontal center of the base letter. The return contour
+        # is spaced farther away to give the mark a heavier stroke.
+        pen.moveTo((x, y + h * 0.78))
+        pen.curveTo((x + w * 0.17, y + h * 0.78),
+                    (x + w * 0.30, y + h * 0.18),
+                    (x + w * 0.50, y + h * 0.18))
+        pen.curveTo((x + w * 0.70, y + h * 0.18),
+                    (x + w * 0.83, y + h * 0.78),
+                    (x + w, y + h * 0.78))
+        pen.lineTo((x + w * 0.91, y + h))
+        pen.curveTo((x + w * 0.72, y + h),
+                    (x + w * 0.63, y + h * 0.43),
+                    (x + w * 0.50, y + h * 0.43))
+        pen.curveTo((x + w * 0.37, y + h * 0.43),
+                    (x + w * 0.28, y + h),
+                    (x + w * 0.09, y + h))
         pen.closePath()
     elif kind == "cedilla":
         # Compact curved hook centered below the C, with its tail turning right.
@@ -129,10 +134,20 @@ def main():
             mark_h = upm * 0.17
             mark_x = (x_min + x_max - mark_w) / 2 + upm * 0.015
             mark_y = y_min - mark_h * 0.92
+        elif mark == "tilde":
+            mark_w = max(upm * 0.19, width * 0.52)
+            mark_h = upm * 0.105
+            mark_x = (x_min + x_max - mark_w) / 2
+            mark_y = y_max + upm * 0.035
+        elif mark == "circumflex":
+            mark_w = max(upm * 0.17, width * 0.42)
+            mark_h = upm * 0.12
+            mark_x = (x_min + x_max - mark_w) / 2
+            mark_y = y_max + upm * 0.035
         else:
-            mark_w = max(upm * 0.16, width * (0.48 if mark == "tilde" else 0.42))
-            mark_h = upm * (0.095 if mark == "tilde" else 0.12)
-            mark_x = x_min + (width - mark_w) / 2
+            mark_w = max(upm * 0.16, width * 0.42)
+            mark_h = upm * 0.12
+            mark_x = (x_min + x_max - mark_w) / 2
             mark_y = y_max + upm * 0.035
 
         add_mark(pen, mark, mark_x, mark_y, mark_w, mark_h)
