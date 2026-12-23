@@ -1,31 +1,58 @@
 # God of War Font PT-BR
 
-Versão da fonte de God of War com suporte aos acentos do português brasileiro.
+Projeto comunitário que adiciona suporte aos caracteres acentuados do português brasileiro à fonte **God Of War**, preservando ao máximo o estilo original.
 
-Este projeto tem um objetivo simples: acrescentar os caracteres acentuados que faltam, preservando ao máximo o visual da fonte original.
+## Baixar a fonte original
+
+A fonte original **GODOFWAR.TTF** está disponível na página do DaFont:
+
+[Baixar God Of War no DaFont](https://www.dafont.com/pt/godofwar.font)
+
+Baixe a fonte pelo DaFont e coloque o arquivo `GODOFWAR.TTF` na pasta principal deste projeto.
+
+> **Licença:** a página do DaFont não apresenta, de forma clara, uma licença que autorize a redistribuição ou a modificação da fonte. Por isso, este repositório não disponibiliza o arquivo original nem a versão modificada pronta para download. Cada pessoa deve obter a fonte diretamente na página de origem e verificar as condições de uso indicadas pelo autor.
 
 ## Caracteres adicionados
 
-`á à â ã é ê í ó ô õ ú ç`
-`Á À Â Ã É Ê Í Ó Ô Õ Ú Ç`
+**Minúsculas:** `á à â ã é ê í ó ô õ ú ç`
 
-## Como gerar
+**Maiúsculas:** `Á À Â Ã É Ê Í Ó Ô Õ Ú Ç`
 
-1. Coloque uma cópia autorizada do arquivo original `GODOFWAR.TTF` na pasta do projeto.
-2. Instale Python 3 e FontTools:
+## Gerar a versão com acentos
 
-   ```bash
-   python -m pip install fonttools
-   ```
+### Requisitos
 
-3. Execute:
+- Python 3
+- FontTools
 
-   ```bash
-   python src/add_accents.py GODOFWAR.TTF output/GODOFWAR-PTBR.TTF
-   ```
+Instale a dependência:
 
-O arquivo original da fonte não é distribuído neste repositório. Cada pessoa deve fornecer sua própria cópia.
+```bash
+python -m pip install fonttools
+```
 
-## Observação
+### Windows (PowerShell)
 
-Este projeto é uma modificação comunitária de compatibilidade linguística. God of War é uma marca de seus respectivos titulares. Este projeto não é oficial nem afiliado à Sony ou Santa Monica Studio.
+Na pasta principal do projeto, execute:
+
+```powershell
+python -m pip install fonttools
+python src/add_accents.py GODOFWAR.TTF GODOFWAR-PTBR.TTF
+```
+
+### Linux
+
+Na pasta principal do projeto, execute:
+
+```bash
+python -m pip install fonttools
+python src/add_accents.py GODOFWAR.TTF GODOFWAR-PTBR.TTF
+```
+
+Ao finalizar, o arquivo `GODOFWAR-PTBR.TTF` será criado diretamente na pasta principal do projeto.
+
+## Sobre o projeto
+
+Este projeto modifica a fonte localmente para acrescentar os caracteres ausentes. O arquivo original não é incluído no repositório.
+
+God of War é uma marca de seus respectivos titulares. Este projeto não é oficial nem afiliado à Sony ou Santa Monica Studio.
