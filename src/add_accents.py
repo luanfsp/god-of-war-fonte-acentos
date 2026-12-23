@@ -135,7 +135,14 @@ def main():
         elif mark in ("acute", "grave"):
             mark_w = max(upm * 0.18, width * 0.44)
             mark_h = upm * 0.14
-            mark_x = glyph_center_x - mark_w / 2
+            # Anchor the lower (letter-facing) edge of each diagonal mark
+            # to the glyph center. Centering the full bounding box is not enough:
+            # the diagonal makes the visible stroke look shifted.
+            stroke = max(48, mark_h * 0.38)
+            if mark == "acute":
+                mark_x = glyph_center_x - stroke / 2
+            else:  # grave is mirrored, so its lower edge is on the right
+                mark_x = glyph_center_x - mark_w + stroke / 2
             mark_y = y_max + upm * 0.035
         elif mark == "tilde":
             mark_w = max(upm * 0.19, width * 0.52)
