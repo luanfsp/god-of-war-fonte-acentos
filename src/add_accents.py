@@ -6,6 +6,7 @@ from pathlib import Path
 from fontTools.ttLib import TTFont
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.pens.boundsPen import BoundsPen
+from fontTools.pens.recordingPen import RecordingPen
 from fontTools.pens.cu2quPen import Cu2QuPen
 
 PAIRS = {
@@ -41,17 +42,42 @@ def polygon(pen, points):
     pen.closePath()
 
 
+def top_ink_center(glyph, glyf, bounds):
+    """Find the horizontal center of the glyph's actual top contour."""
+    recording = RecordingPen()
+    glyph.draw(recording, glyf)
+    top_y = bounds[3]
+    height = max(1, bounds[3] - bounds[1])
+    tolerance = max(12, height * 0.025)
+    xs = []
+
+    def collect(value):
+        if isinstance(value, tuple) and len(value) == 2 and all(
+            isinstance(v, (int, float)) for v in value
+        ):
+            px, py = value
+            if py >= top_y - tolerance:
+                xs.append(px)
+        elif isinstance(value, (tuple, list)):
+            for item in value:
+                collect(item)
+
+    for _, points in recording.value:
+        collect(points)
+
+    if xs:
+        return (min(xs) + max(xs)) / 2
+    return (bounds[0] + bounds[2]) / 2
+
+
 def add_mark(pen, kind, x, y, w, h):
     if kind in ("tilde", "cedilla"):
         pen = Cu2QuPen(pen, max_err=1.0)
 
     if kind == "acute":
-        # Heavy diagonal stroke. Both ends are positioned around the
-        # same horizontal center as the letter's visible outline.
         t = max(48, h * 0.38)
         polygon(pen, [(x, y), (x + t, y), (x + w, y + h), (x + w - t, y + h)])
     elif kind == "grave":
-        # Same weight as acute, mirrored in the opposite direction.
         t = max(48, h * 0.38)
         polygon(pen, [(x, y + h), (x + t, y + h), (x + w, y), (x + w - t, y)])
     elif kind == "circumflex":
@@ -118,12 +144,13 @@ def main():
         base_glyph = glyf[base_name]
         pen = TTGlyphPen(glyf)
         base_glyph.draw(pen, glyf)
-        bounds = BoundsPen(glyf)
-        base_glyph.draw(bounds, glyf)
-        if not bounds.bounds:
+        bounds_pen = BoundsPen(glyf)
+        base_glyph.draw(bounds_pen, glyf)
+        if not bounds_pen.bounds:
             raise SystemExit(f"Nao foi possivel medir o glifo: {base}")
-        x_min, y_min, x_max, y_max = bounds.bounds
+        x_min, y_min, x_max, y_max = bounds_pen.bounds
         width = max(100, x_max - x_min)
+        ink_center = top_ink_center(base_glyph, glyf, bounds_pen.bounds)
 
         if mark == "cedilla":
             mark_w = upm * 0.25
@@ -131,26 +158,24 @@ def main():
             mark_x = (x_min + x_max - mark_w) / 2 + upm * 0.015
             mark_y = y_min - mark_h * 0.92
         elif mark in ("acute", "grave"):
-            # Center the accent's bounding box on the visible top width
-            # of the base glyph, not on the font advance/side bearings.
             mark_w = max(upm * 0.18, width * 0.44)
             mark_h = upm * 0.14
-            mark_x = ((x_min + x_max) / 2) - (mark_w / 2)
+            mark_x = ink_center - mark_w / 2
             mark_y = y_max + upm * 0.035
         elif mark == "tilde":
             mark_w = max(upm * 0.19, width * 0.52)
             mark_h = upm * 0.105
-            mark_x = ((x_min + x_max) / 2) - (mark_w / 2)
+            mark_x = ink_center - mark_w / 2
             mark_y = y_max + upm * 0.035
         elif mark == "circumflex":
             mark_w = max(upm * 0.17, width * 0.42)
             mark_h = upm * 0.12
-            mark_x = ((x_min + x_max) / 2) - (mark_w / 2)
+            mark_x = ink_center - mark_w / 2
             mark_y = y_max + upm * 0.035
         else:
             mark_w = max(upm * 0.16, width * 0.42)
             mark_h = upm * 0.12
-            mark_x = ((x_min + x_max) / 2) - (mark_w / 2)
+            mark_x = ink_center - mark_w / 2
             mark_y = y_max + upm * 0.035
 
         add_mark(pen, mark, mark_x, mark_y, mark_w, mark_h)
