@@ -131,7 +131,9 @@ def main():
             mark_w = upm * 0.25
             mark_h = upm * 0.17
             mark_x = glyph_center_x - mark_w / 2 + upm * 0.015
-            mark_y = y_min - mark_h * 0.92
+            # Lower the cedilla enough to leave a visible gap below the C.
+            # The previous placement let the upper hook collide with the base glyph.
+            mark_y = y_min - mark_h * 1.15
         elif mark in ("acute", "grave"):
             mark_w = max(upm * 0.18, width * 0.44)
             mark_h = upm * 0.14
