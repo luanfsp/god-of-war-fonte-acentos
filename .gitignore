@@ -1,0 +1,4 @@
+*.TTF
+*.ttf
+*.otf
+__pycache__/
