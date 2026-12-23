@@ -6,6 +6,7 @@ from pathlib import Path
 from fontTools.ttLib import TTFont
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.pens.boundsPen import BoundsPen
+from fontTools.pens.cu2quPen import Cu2QuPen
 
 PAIRS = {
     "aacute": ("a", "acute"), "agrave": ("a", "grave"),
@@ -41,6 +42,11 @@ def polygon(pen, points):
 
 
 def add_mark(pen, kind, x, y, w, h):
+    # TrueType glyf outlines use quadratic curves. Convert our cubic curves
+    # for the tilde and cedilla before sending them to TTGlyphPen.
+    if kind in ("tilde", "cedilla"):
+        pen = Cu2QuPen(pen, max_err=1.0)
+
     t = max(18, h * 0.075)
     if kind == "acute":
         polygon(pen, [(x, y), (x + t, y), (x + w, y + h), (x + w - t, y + h)])
