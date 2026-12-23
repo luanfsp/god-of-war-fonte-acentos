@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
-"""Adds Portuguese accent glyphs to a locally supplied God of War font."""
+"""Adds Portuguese accent glyphs to a locally supplied God of War TrueType font."""
 import argparse
+from pathlib import Path
+
 from fontTools.ttLib import TTFont
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.pens.boundsPen import BoundsPen
@@ -30,39 +32,71 @@ UNICODE = {
     "Otilde": 0x00D5, "Uacute": 0x00DA, "Ccedilla": 0x00C7,
 }
 
+
 def polygon(pen, points):
     pen.moveTo(points[0])
     for point in points[1:]:
         pen.lineTo(point)
     pen.closePath()
 
+
 def add_mark(pen, kind, x, y, w, h):
-    t = max(22, h * 0.075)
+    t = max(18, h * 0.075)
     if kind == "acute":
-        polygon(pen, [(x, y), (x+t, y), (x+w, y+h), (x+w-t, y+h)])
+        polygon(pen, [(x, y), (x + t, y), (x + w, y + h), (x + w - t, y + h)])
     elif kind == "grave":
-        polygon(pen, [(x, y+h), (x+t, y+h), (x+w, y), (x+w-t, y)])
+        polygon(pen, [(x, y + h), (x + t, y + h), (x + w, y), (x + w - t, y)])
     elif kind == "circumflex":
-        polygon(pen, [(x, y), (x+t, y), (x+w/2, y+h*0.62),
-                      (x+w-t, y), (x+w, y), (x+w/2, y+h)])
+        polygon(pen, [(x, y), (x + t, y), (x + w / 2, y + h * 0.62),
+                      (x + w - t, y), (x + w, y), (x + w / 2, y + h)])
     elif kind == "tilde":
-        polygon(pen, [(x, y+h*0.25), (x+t, y+h*0.25),
-                      (x+w*0.55, y+h*0.78), (x+w-t, y+h*0.78),
-                      (x+w, y+h*0.78), (x+w*0.45, y+h*0.22),
-                      (x+t, y+h*0.22)])
+        # Curved two-wave tilde, rather than a diagonal acute-like slash.
+        pen.moveTo((x, y + h * 0.30))
+        pen.curveTo((x + w * 0.16, y + h * 1.02),
+                    (x + w * 0.31, y + h * 0.98),
+                    (x + w * 0.48, y + h * 0.60))
+        pen.curveTo((x + w * 0.67, y + h * 0.18),
+                    (x + w * 0.83, y + h * 0.20),
+                    (x + w, y + h * 0.70))
+        pen.lineTo((x + w * 0.91, y + h * 0.88))
+        pen.curveTo((x + w * 0.78, y + h * 0.49),
+                    (x + w * 0.69, y + h * 0.46),
+                    (x + w * 0.55, y + h * 0.75))
+        pen.curveTo((x + w * 0.34, y + h * 1.18),
+                    (x + w * 0.13, y + h * 1.02),
+                    (x, y + h * 0.30))
+        pen.closePath()
     elif kind == "cedilla":
-        polygon(pen, [(x+w*0.25, y+h), (x+w*0.75, y+h),
-                      (x+w*0.65, y), (x+w*0.25, y-h*0.18),
-                      (x+w*0.05, y-h*0.18)])
+        # Compact curved hook centered below the C, with its tail turning right.
+        pen.moveTo((x + w * 0.10, y + h))
+        pen.curveTo((x + w * 0.43, y + h * 0.98),
+                    (x + w * 0.60, y + h * 0.77),
+                    (x + w * 0.55, y + h * 0.52))
+        pen.curveTo((x + w * 0.52, y + h * 0.30),
+                    (x + w * 0.37, y + h * 0.13),
+                    (x + w * 0.20, y + h * 0.06))
+        pen.lineTo((x + w * 0.43, y - h * 0.12))
+        pen.curveTo((x + w * 0.76, y + h * 0.04),
+                    (x + w * 0.91, y + h * 0.31),
+                    (x + w * 0.84, y + h * 0.62))
+        pen.curveTo((x + w * 0.77, y + h * 0.96),
+                    (x + w * 0.43, y + h * 1.12),
+                    (x + w * 0.10, y + h))
+        pen.closePath()
+
 
 def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("input_font")
-    parser.add_argument("output_font")
+    parser = argparse.ArgumentParser(description="Adiciona acentos PT-BR à fonte God of War.")
+    parser.add_argument("input_font", help="Fonte original GODOFWAR.TTF")
+    parser.add_argument("output_font", help="Arquivo TTF de saída")
     args = parser.parse_args()
+
     font = TTFont(args.input_font)
+    if "glyf" not in font or "hmtx" not in font:
+        raise SystemExit("Esta versao do script requer uma fonte TrueType com tabela glyf.")
+
     glyph_order = font.getGlyphOrder()
-    cmap_tables = [t for t in font["cmap"].tables if t.isUnicode()]
+    cmap_tables = [table for table in font["cmap"].tables if table.isUnicode()]
     cmap = {}
     for table in cmap_tables:
         cmap.update(table.cmap)
@@ -83,14 +117,18 @@ def main():
             raise SystemExit(f"Nao foi possivel medir o glifo: {base}")
         x_min, y_min, x_max, y_max = bounds.bounds
         width = max(100, x_max - x_min)
-        mark_w = max(upm * 0.13, width * 0.42)
-        mark_h = upm * 0.12
+
         if mark == "cedilla":
-            mark_x = x_min + width * 0.32
-            mark_y = y_min - upm * 0.04
+            mark_w = upm * 0.25
+            mark_h = upm * 0.17
+            mark_x = (x_min + x_max - mark_w) / 2 + upm * 0.015
+            mark_y = y_min - mark_h * 0.92
         else:
-            mark_x = x_min + width * 0.30
+            mark_w = max(upm * 0.16, width * (0.48 if mark == "tilde" else 0.42))
+            mark_h = upm * (0.095 if mark == "tilde" else 0.12)
+            mark_x = x_min + (width - mark_w) / 2
             mark_y = y_max + upm * 0.035
+
         add_mark(pen, mark, mark_x, mark_y, mark_w, mark_h)
         glyf[name] = pen.glyph()
         if name not in glyph_order:
@@ -114,9 +152,13 @@ def main():
                     record.string = new.encode(record.getEncoding())
                 except Exception:
                     pass
-    font.save(args.output_font)
-    print(f"Fonte PT-BR gerada: {args.output_font}")
+
+    output_path = Path(args.output_font)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    font.save(output_path)
+    print(f"Fonte PT-BR gerada: {output_path}")
     print(f"Glifos adicionados: {len(PAIRS)}")
+
 
 if __name__ == "__main__":
     main()
