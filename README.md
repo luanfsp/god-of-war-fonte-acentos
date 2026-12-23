@@ -1,17 +1,17 @@
-# God of War II Font PT-BR
+# God of War Font PT-BR
 
-Esta é uma versão da fonte de God of War II com suporte a acentos do português brasileiro.
+Versão da fonte de God of War com suporte aos acentos do português brasileiro.
 
-O objetivo é somente acrescentar os caracteres acentuados que faltam, mantendo o visual da fonte original o mais próximo possível.
+Este projeto tem um objetivo simples: acrescentar os caracteres acentuados que faltam, preservando ao máximo o visual da fonte original.
 
-Caracteres adicionados:
+## Caracteres adicionados
 
 `á à â ã é ê í ó ô õ ú ç`
 `Á À Â Ã É Ê Í Ó Ô Õ Ú Ç`
 
 ## Como gerar
 
-1. Coloque uma cópia autorizada de `GODOFWAR.TTF` na pasta do projeto.
+1. Coloque uma cópia autorizada do arquivo original `GODOFWAR.TTF` na pasta do projeto.
 2. Instale Python 3 e FontTools:
 
    ```bash
@@ -24,7 +24,7 @@ Caracteres adicionados:
    python src/add_accents.py GODOFWAR.TTF output/GODOFWAR-PTBR.TTF
    ```
 
-O arquivo original não é distribuído neste repositório. Cada pessoa deve fornecer sua própria cópia da fonte.
+O arquivo original da fonte não é distribuído neste repositório. Cada pessoa deve fornecer sua própria cópia.
 
 ## Observação
 
