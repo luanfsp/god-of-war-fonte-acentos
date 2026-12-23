@@ -42,18 +42,17 @@ def polygon(pen, points):
 
 
 def add_mark(pen, kind, x, y, w, h):
-    # TrueType glyf outlines use quadratic curves. Convert cubic curves
-    # for the tilde and cedilla before sending them to TTGlyphPen.
     if kind in ("tilde", "cedilla"):
         pen = Cu2QuPen(pen, max_err=1.0)
 
     if kind == "acute":
-        # Increase the diagonal stroke thickness to match the visual weight
-        # of the circumflex and cedilla instead of rendering as a hairline.
-        t = max(32, h * 0.24)
+        # Heavy diagonal stroke. Both ends are positioned around the
+        # same horizontal center as the letter's visible outline.
+        t = max(48, h * 0.38)
         polygon(pen, [(x, y), (x + t, y), (x + w, y + h), (x + w - t, y + h)])
     elif kind == "grave":
-        t = max(18, h * 0.075)
+        # Same weight as acute, mirrored in the opposite direction.
+        t = max(48, h * 0.38)
         polygon(pen, [(x, y + h), (x + t, y + h), (x + w, y), (x + w - t, y)])
     elif kind == "circumflex":
         t = max(28, h * 0.19)
@@ -131,20 +130,27 @@ def main():
             mark_h = upm * 0.17
             mark_x = (x_min + x_max - mark_w) / 2 + upm * 0.015
             mark_y = y_min - mark_h * 0.92
+        elif mark in ("acute", "grave"):
+            # Center the accent's bounding box on the visible top width
+            # of the base glyph, not on the font advance/side bearings.
+            mark_w = max(upm * 0.18, width * 0.44)
+            mark_h = upm * 0.14
+            mark_x = ((x_min + x_max) / 2) - (mark_w / 2)
+            mark_y = y_max + upm * 0.035
         elif mark == "tilde":
             mark_w = max(upm * 0.19, width * 0.52)
             mark_h = upm * 0.105
-            mark_x = (x_min + x_max - mark_w) / 2
+            mark_x = ((x_min + x_max) / 2) - (mark_w / 2)
             mark_y = y_max + upm * 0.035
         elif mark == "circumflex":
             mark_w = max(upm * 0.17, width * 0.42)
             mark_h = upm * 0.12
-            mark_x = (x_min + x_max - mark_w) / 2
+            mark_x = ((x_min + x_max) / 2) - (mark_w / 2)
             mark_y = y_max + upm * 0.035
         else:
             mark_w = max(upm * 0.16, width * 0.42)
             mark_h = upm * 0.12
-            mark_x = (x_min + x_max - mark_w) / 2
+            mark_x = ((x_min + x_max) / 2) - (mark_w / 2)
             mark_y = y_max + upm * 0.035
 
         add_mark(pen, mark, mark_x, mark_y, mark_w, mark_h)
