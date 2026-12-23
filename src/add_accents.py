@@ -48,20 +48,18 @@ def add_mark(pen, kind, x, y, w, h):
         pen = Cu2QuPen(pen, max_err=1.0)
 
     if kind == "acute":
-        t = max(18, h * 0.075)
+        # Increase the diagonal stroke thickness to match the visual weight
+        # of the circumflex and cedilla instead of rendering as a hairline.
+        t = max(32, h * 0.24)
         polygon(pen, [(x, y), (x + t, y), (x + w, y + h), (x + w - t, y + h)])
     elif kind == "grave":
         t = max(18, h * 0.075)
         polygon(pen, [(x, y + h), (x + t, y + h), (x + w, y), (x + w - t, y)])
     elif kind == "circumflex":
-        # Thicker strokes, closer to the visual weight of the cedilla.
         t = max(28, h * 0.19)
         polygon(pen, [(x, y), (x + t, y), (x + w / 2, y + h * 0.62),
                       (x + w - t, y), (x + w, y), (x + w / 2, y + h)])
     elif kind == "tilde":
-        # Symmetric curved tilde: its low central point is aligned to
-        # the horizontal center of the base letter. The return contour
-        # is spaced farther away to give the mark a heavier stroke.
         pen.moveTo((x, y + h * 0.78))
         pen.curveTo((x + w * 0.17, y + h * 0.78),
                     (x + w * 0.30, y + h * 0.18),
@@ -78,7 +76,6 @@ def add_mark(pen, kind, x, y, w, h):
                     (x + w * 0.09, y + h))
         pen.closePath()
     elif kind == "cedilla":
-        # Compact curved hook centered below the C, with its tail turning right.
         pen.moveTo((x + w * 0.10, y + h))
         pen.curveTo((x + w * 0.43, y + h * 0.98),
                     (x + w * 0.60, y + h * 0.77),
