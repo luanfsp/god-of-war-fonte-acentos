@@ -134,17 +134,20 @@ def main():
             # Raise the cedilla so its upper curve sits almost exactly
             # on the bottom alignment of the C, without a large visible gap.
             mark_y = y_min - mark_h * 1.03
-        elif mark in ("acute", "grave"):
+        elif mark == "acute":
+            mark_w = max(upm * 0.18, width * 0.44)
+            # Reduce only the acute accent height by 33%, preserving its
+            # previous stroke thickness and horizontal alignment.
+            original_mark_h = upm * 0.14
+            mark_h = original_mark_h * 0.67
+            stroke = max(48, original_mark_h * 0.38)
+            mark_x = glyph_center_x - stroke / 2
+            mark_y = y_max + upm * 0.035
+        elif mark == "grave":
             mark_w = max(upm * 0.18, width * 0.44)
             mark_h = upm * 0.14
-            # Anchor the lower (letter-facing) edge of each diagonal mark
-            # to the glyph center. Centering the full bounding box is not enough:
-            # the diagonal makes the visible stroke look shifted.
             stroke = max(48, mark_h * 0.38)
-            if mark == "acute":
-                mark_x = glyph_center_x - stroke / 2
-            else:  # grave is mirrored, so its lower edge is on the right
-                mark_x = glyph_center_x - mark_w + stroke / 2
+            mark_x = glyph_center_x - mark_w + stroke / 2
             mark_y = y_max + upm * 0.035
         elif mark == "tilde":
             mark_w = max(upm * 0.19, width * 0.52)
