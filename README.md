@@ -1,4 +1,4 @@
-# God of War Font PT-BR
+# God of War Fonte com Acentos
 
 Projeto comunitário que adiciona suporte aos caracteres acentuados do português brasileiro à fonte **God Of War**, preservando ao máximo o estilo original.
 
