@@ -6,7 +6,6 @@ from pathlib import Path
 from fontTools.ttLib import TTFont
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.pens.boundsPen import BoundsPen
-from fontTools.pens.recordingPen import RecordingPen
 from fontTools.pens.cu2quPen import Cu2QuPen
 
 PAIRS = {
@@ -40,34 +39,6 @@ def polygon(pen, points):
     for point in points[1:]:
         pen.lineTo(point)
     pen.closePath()
-
-
-def top_ink_center(glyph, glyf, bounds):
-    """Find the horizontal center of the glyph's actual top contour."""
-    recording = RecordingPen()
-    glyph.draw(recording, glyf)
-    top_y = bounds[3]
-    height = max(1, bounds[3] - bounds[1])
-    tolerance = max(12, height * 0.025)
-    xs = []
-
-    def collect(value):
-        if isinstance(value, tuple) and len(value) == 2 and all(
-            isinstance(v, (int, float)) for v in value
-        ):
-            px, py = value
-            if py >= top_y - tolerance:
-                xs.append(px)
-        elif isinstance(value, (tuple, list)):
-            for item in value:
-                collect(item)
-
-    for _, points in recording.value:
-        collect(points)
-
-    if xs:
-        return (min(xs) + max(xs)) / 2
-    return (bounds[0] + bounds[2]) / 2
 
 
 def add_mark(pen, kind, x, y, w, h):
@@ -150,32 +121,36 @@ def main():
             raise SystemExit(f"Nao foi possivel medir o glifo: {base}")
         x_min, y_min, x_max, y_max = bounds_pen.bounds
         width = max(100, x_max - x_min)
-        ink_center = top_ink_center(base_glyph, glyf, bounds_pen.bounds)
+
+        # Use the center of the complete visible glyph bounding box.
+        # This intentionally avoids the previous top-contour heuristic,
+        # which could bias diagonal accents on pointed or asymmetric letters.
+        glyph_center_x = (x_min + x_max) / 2
 
         if mark == "cedilla":
             mark_w = upm * 0.25
             mark_h = upm * 0.17
-            mark_x = (x_min + x_max - mark_w) / 2 + upm * 0.015
+            mark_x = glyph_center_x - mark_w / 2 + upm * 0.015
             mark_y = y_min - mark_h * 0.92
         elif mark in ("acute", "grave"):
             mark_w = max(upm * 0.18, width * 0.44)
             mark_h = upm * 0.14
-            mark_x = ink_center - mark_w / 2
+            mark_x = glyph_center_x - mark_w / 2
             mark_y = y_max + upm * 0.035
         elif mark == "tilde":
             mark_w = max(upm * 0.19, width * 0.52)
             mark_h = upm * 0.105
-            mark_x = ink_center - mark_w / 2
+            mark_x = glyph_center_x - mark_w / 2
             mark_y = y_max + upm * 0.035
         elif mark == "circumflex":
             mark_w = max(upm * 0.17, width * 0.42)
             mark_h = upm * 0.12
-            mark_x = ink_center - mark_w / 2
+            mark_x = glyph_center_x - mark_w / 2
             mark_y = y_max + upm * 0.035
         else:
             mark_w = max(upm * 0.16, width * 0.42)
             mark_h = upm * 0.12
-            mark_x = ink_center - mark_w / 2
+            mark_x = glyph_center_x - mark_w / 2
             mark_y = y_max + upm * 0.035
 
         add_mark(pen, mark, mark_x, mark_y, mark_w, mark_h)
